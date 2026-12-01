@@ -7,6 +7,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,6 +25,7 @@ import com.example.vk_education1.presentation.viewmodel.DetailsViewModel
 import com.example.vk_education1.presentation.viewmodel.InstallState
 import com.example.vk_education1.presentation.viewmodel.MainViewModel
 
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListScreenWithViewModel(
@@ -31,7 +36,7 @@ fun ListScreenWithViewModel(
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val ratings by viewModel.ratings.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
-    val isLoadingRatings by viewModel.isLoadingRatings.collectAsStateWithLifecycle() // <-- Добавлено
+    val isLoadingRatings by viewModel.isLoadingRatings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(snackbarMessage) {
@@ -44,7 +49,12 @@ fun ListScreenWithViewModel(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Приложения", modifier = Modifier.clickable { viewModel.onToolbarClick() }) }
+                title = {
+                    Text(
+                        "Приложения",
+                        modifier = Modifier.clickable { viewModel.onToolbarClick() }
+                    )
+                }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -57,7 +67,11 @@ fun ListScreenWithViewModel(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Text("Все приложения", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "Все приложения",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
             }
             item {
                 Row(
@@ -67,7 +81,7 @@ fun ListScreenWithViewModel(
                     Button(
                         onClick = { viewModel.loadRatingsSequentially() },
                         modifier = Modifier.weight(1f),
-                        enabled = !isLoadingRatings // Блокируем, пока идет загрузка
+                        enabled = !isLoadingRatings
                     ) {
                         Text(
                             text = if (isLoadingRatings) "Ждите..." else "Последовательно",
@@ -86,7 +100,7 @@ fun ListScreenWithViewModel(
                     }
                 }
             }
-            itemsIndexed(apps) { index, app ->
+            itemsIndexed(apps) { _, app ->
                 AppItem(
                     app = app,
                     rating = ratings[app.id],
@@ -95,7 +109,11 @@ fun ListScreenWithViewModel(
             }
             item {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("Витрина", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "Витрина",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(modifier = Modifier.height(12.dp))
                 Showcase(apps = apps, ratings = ratings, onAppClick = onShowcaseAppClick)
             }
@@ -120,7 +138,11 @@ fun AppItem(app: AppInfo, rating: Float? = null, onClick: () -> Unit) {
         ) {
             Card(modifier = Modifier.size(52.dp), shape = RoundedCornerShape(12.dp)) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(app.name.take(1), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        app.name.take(1),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
             Column(
@@ -128,7 +150,22 @@ fun AppItem(app: AppInfo, rating: Float? = null, onClick: () -> Unit) {
                     .weight(1f)
                     .padding(start = 14.dp)
             ) {
-                Text(app.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        app.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (app.isInWishlist) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Filled.Favorite,
+                            contentDescription = "В избранном",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(app.description, style = MaterialTheme.typography.bodyMedium)
                 Spacer(modifier = Modifier.height(4.dp))
@@ -136,7 +173,12 @@ fun AppItem(app: AppInfo, rating: Float? = null, onClick: () -> Unit) {
                     Text(app.category, style = MaterialTheme.typography.bodySmall)
                     if (rating != null) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("⭐ $rating", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            "⭐ $rating",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }
@@ -191,6 +233,7 @@ fun AppDetailsScreenWithId(
     onBackClick: () -> Unit,
     viewModel: DetailsViewModel = hiltViewModel()
 ) {
+    // Подписка на БД + одноразовый refresh сети — всё внутри viewModel.loadApp
     LaunchedEffect(appId) {
         viewModel.loadApp(appId)
     }
@@ -198,11 +241,37 @@ fun AppDetailsScreenWithId(
 
     Scaffold(
         topBar = {
-            val title = when (val s = state) {
-                is AppDetailsState.Content -> s.app.name
-                else -> "Загрузка..."
-            }
-            TopAppBar(title = { Text(title) })
+            val content = state as? AppDetailsState.Content
+            val title = content?.app?.name ?: "Загрузка..."
+            val isInWishlist = content?.app?.isInWishlist == true
+
+            TopAppBar(
+                title = { Text(title) },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Назад"
+                        )
+                    }
+                },
+                actions = {
+                    if (content != null) {
+                        IconButton(onClick = { viewModel.toggleWishlist() }) {
+                            Icon(
+                                imageVector = if (isInWishlist) Icons.Filled.Favorite
+                                else Icons.Filled.FavoriteBorder,
+                                contentDescription = if (isInWishlist)
+                                    "Убрать из избранного"
+                                else
+                                    "Добавить в избранное",
+                                tint = if (isInWishlist) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         when (val currentState = state) {
@@ -216,6 +285,7 @@ fun AppDetailsScreenWithId(
                     CircularProgressIndicator()
                 }
             }
+
             is AppDetailsState.Error -> {
                 Box(
                     modifier = Modifier
@@ -223,9 +293,14 @@ fun AppDetailsScreenWithId(
                         .padding(innerPadding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Приложение не найдено")
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Приложение не найдено")
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Button(onClick = onBackClick) { Text("Назад к списку") }
+                    }
                 }
             }
+
             is AppDetailsState.Content -> {
                 val app = currentState.app
                 val installState = currentState.installState
@@ -236,7 +311,11 @@ fun AppDetailsScreenWithId(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(app.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        app.name,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                     Text("Категория: ${app.category}", style = MaterialTheme.typography.titleMedium)
                     Text(app.description, style = MaterialTheme.typography.bodyLarge)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -247,7 +326,12 @@ fun AppDetailsScreenWithId(
                                 onClick = { viewModel.onInstallClick() },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(if (installState is InstallState.Installed) "Установлено (переустановить)" else "Установить")
+                                Text(
+                                    if (installState is InstallState.Installed)
+                                        "Установлено (переустановить)"
+                                    else
+                                        "Установить"
+                                )
                             }
                         }
                         is InstallState.Installing -> {
